@@ -2,6 +2,17 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+if ! command -v comfyui &> /dev/null; then
+  echo "ComfyUI command not found in PATH"
+  read -p "Create symlink in ~/.local/bin/comfyui? [y/N]: " choice
+  if [[ "$choice" =~ ^[Yy]$ ]]; then
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "$SCRIPT_DIR/start_comfy.sh" "$HOME/.local/bin/comfyui"
+    echo "Symlink created at ~/.local/bin/comfyui"
+    echo "NOTE: Add ~/.local/bin to your PATH if not already present"
+  fi
+fi
+
 if [ -f "$SCRIPT_DIR/.env" ]; then
   source "$SCRIPT_DIR/.env"
 fi
