@@ -121,7 +121,7 @@ echo "Installing ComfyUI manager requirements..."
 pip_install $PIP_FLAGS -r $COMFYUI_MANAGER_DIR/requirements.txt
 
 echo "Installing extra dependencies..."
-pip_install $PIP_FLAGS anthropic triton protobuf
+pip_install $PIP_FLAGS anthropic openai triton protobuf
 pip_install $PIP_FLAGS sageattention>=2.1.1
 pip_install $PIP_FLAGS yaml
 
