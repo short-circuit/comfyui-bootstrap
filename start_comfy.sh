@@ -10,6 +10,8 @@ if ! command -v comfyui &> /dev/null; then
     ln -sf "$SCRIPT_DIR/start_comfy.sh" "$HOME/.local/bin/comfyui"
     echo "Symlink created at ~/.local/bin/comfyui"
     echo "NOTE: Add ~/.local/bin to your PATH if not already present"
+    export PATH="$HOME/.local/bin:$PATH"
+    exec comfyui "$@"
   fi
 fi
 
