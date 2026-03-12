@@ -10,7 +10,46 @@ if ! command -v comfyui &> /dev/null; then
     mkdir -p "$HOME/.local/bin"
     ln -sf "$SCRIPT_DIR/start_comfy.sh" "$HOME/.local/bin/comfyui"
     echo "Symlink created at ~/.local/bin/comfyui"
-    echo "NOTE: Add ~/.local/bin to your PATH if not already present"
+    
+    check_path_in_file() {
+      local file="$1"
+      [ -f "$file" ] && grep -qF '\.local/bin' "$file"
+    }
+    
+    add_to_bash() {
+      if [ -f "$HOME/.bashrc" ] || [ ! -f "$HOME/.bashrc" ]; then
+        if ! check_path_in_file "$HOME/.bashrc"; then
+          echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
+          echo "Added ~/.local/bin to PATH in ~/.bashrc"
+        fi
+      fi
+    }
+    
+    add_to_zsh() {
+      if [ -f "$HOME/.zshrc" ] || [ ! -f "$HOME/.zshrc" ]; then
+        if ! check_path_in_file "$HOME/.zshrc"; then
+          echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
+          echo "Added ~/.local/bin to PATH in ~/.zshrc"
+        fi
+      fi
+    }
+    
+    add_to_fish() {
+      local fish_dir="$HOME/.config/fish"
+      local fish_conf="$fish_dir/config.fish"
+      mkdir -p "$fish_dir"
+      if ! check_path_in_file "$fish_conf"; then
+        echo 'set -gx PATH $HOME/.local/bin $PATH' >> "$fish_conf"
+        echo "Added ~/.local/bin to PATH in ~/.config/fish/config.fish"
+      fi
+    }
+    
+    add_to_bash
+    add_to_zsh
+    add_to_fish
+    
+    echo "Please restart your shell or source your shell config"
+    
     export PATH="$HOME/.local/bin:$PATH"
     exec comfyui "$@"
   fi
@@ -135,9 +174,9 @@ echo "Installing ComfyUI manager requirements..."
 pip_install $PIP_FLAGS -r $COMFYUI_MANAGER_DIR/requirements.txt
 
 echo "Installing extra dependencies..."
-pip_install $PIP_FLAGS anthropic openai triton protobuf
+pip_install $PIP_FLAGS anthropic openai triton protobuf aisuite
 pip_install $PIP_FLAGS sageattention>=2.1.1
-pip_install $PIP_FLAGS yaml
+pip_install $PIP_FLAGS pyyaml
 
 # Setup custom login node
 CUSTOM_LOGIN_NODE_DIR="$COMFYUI_DIR/custom_nodes/comfyui-login"
