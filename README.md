@@ -32,6 +32,7 @@ That's it. Seriously.
 - **Auto-updates** — handles git pulls with smart conflict resolution
 - **Custom nodes** — automatically installs ComfyUI Manager + Login
 - **Fresh installs** — `--fresh` flag blows away and rebuilds everything
+- **Fix dependencies** — `--fix-deps` reinstalls requirements for all custom nodes
 - **No cache** — `--nocache` for CI/disk-space-conscious setups
 
 ## Usage
@@ -46,6 +47,7 @@ That's it. Seriously.
 |--------|-------------|
 | `--nocache` | Disable pip cache (useful for CI or limited disk space) |
 | `--fresh` | Nuke existing environment and do a clean install |
+| `--fix-deps` | Reinstall requirements for all custom nodes |
 | `--help` | Show help message |
 
 ## Configuration
