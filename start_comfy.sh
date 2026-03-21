@@ -3,7 +3,12 @@
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 cd "$SCRIPT_DIR"
 
-if ! command -v comfyui &> /dev/null; then
+CALLED_AS_COMFYUI=false
+if [ "$(basename "$0")" = "comfyui" ]; then
+  CALLED_AS_COMFYUI=true
+fi
+
+if ! $CALLED_AS_COMFYUI && ! command -v comfyui &> /dev/null; then
   echo "ComfyUI command not found in PATH"
   read -p "Create symlink in ~/.local/bin/comfyui? [y/N]: " choice
   if [[ "$choice" =~ ^[Yy]$ ]]; then
@@ -68,10 +73,41 @@ COMFYUI_DIR="${COMFYUI_DIR:-$HOME/.local/share/ComfyUI}"
 PIPENV_NAME="${PIPENV_NAME:-comfyenv}"
 PYTHON_EXE="${PYTHON_EXE:-python}"
 ENV_CREATED="false"
+FIX_DEPS="false"
 PIP_FLAGS=""
 
 pip_install() {
-  output=$(pip install "$@" 2>&1) || echo "Error installing packages: $*\n$output"
+  local req_files=()
+  local packages=()
+  local to_install=()
+  
+  for pkg in "$@"; do
+    if [[ "$pkg" == -* ]]; then
+      continue
+    fi
+    if [[ "$pkg" == *.txt ]] || [[ "$pkg" == *requirements*.txt ]]; then
+      req_files+=("$pkg")
+    else
+      packages+=("$pkg")
+    fi
+  done
+  
+  for req in "${req_files[@]}"; do
+    output=$(pip install -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
+  done
+  
+  for pkg in "${packages[@]}"; do
+    local name="${pkg%%[><=]*}"
+    if pip show "$name" >/dev/null 2>&1; then
+      echo "  $name already installed, skipping"
+    else
+      to_install+=("$pkg")
+    fi
+  done
+  
+  if [ ${#to_install[@]} -gt 0 ]; then
+    output=$(pip install "${to_install[@]}" 2>&1) || echo "Error installing packages: ${to_install[*]}\n$output"
+  fi
 }
 
 while [[ $# -gt 0 ]]; do
@@ -82,6 +118,7 @@ while [[ $# -gt 0 ]]; do
       echo "Options:"
       echo "  --nocache    Disable pip cache when installing packages"
       echo "  --fresh      Fresh install - remove existing environment and reinstall"
+      echo "  --fix-deps   Reinstall all custom node requirements"
       echo "  --help       Show this help message"
       exit 0
       ;;
@@ -95,6 +132,10 @@ while [[ $# -gt 0 ]]; do
         echo "Deleting existing environment '$PIPENV_NAME' for fresh install."
         rm -rf "$PIPENV_NAME"
       fi
+      shift
+      ;;
+    --fix-deps)
+      FIX_DEPS="true"
       shift
       ;;
     *)
@@ -122,6 +163,7 @@ source "$COMFYUI_DIR/$PIPENV_NAME/bin/activate"
 
 python -m ensurepip --default-pip --upgrade
 python -m pip install pip
+# python -m pip pip-missing-reqs
 
 # Check if ComfyUI repo exists (has .git directory)
 if [ -d "$COMFYUI_DIR/.git" ]; then
@@ -176,6 +218,9 @@ pip_install $PIP_FLAGS -r $COMFYUI_MANAGER_DIR/requirements.txt
 echo "Installing extra dependencies..."
 pip_install $PIP_FLAGS anthropic openai triton protobuf aisuite
 pip_install $PIP_FLAGS sageattention>=2.1.1
+pip_install $PIP_FLAGS opencv-python accelerate diffusers soundfile piexif
+pip_install $PIP_FLAGS numba beautifulsoup4 yt-dlp boto3 deepdiff
+pip_install $PIP_FLAGS pyhocon ollama gguf imageio-ffmpeg fal-client
 pip_install $PIP_FLAGS pyyaml
 
 # Setup custom login node
@@ -188,7 +233,7 @@ fi
 echo "Installing custom login node requirements..."
 pip_install $PIP_FLAGS -r $CUSTOM_LOGIN_NODE_DIR/requirements.txt
 
-if [ "$ENV_CREATED" = "true" ]; then
+if [ "$ENV_CREATED" = "true" ] || [ "$FIX_DEPS" = "true" ]; then
   for folder in "$COMFYUI_DIR"/custom_nodes/*/; do
     if [ -f "$folder/requirements.txt" ]; then
       echo "Installing requirements for custom node: $(basename $folder)"
@@ -196,6 +241,9 @@ if [ "$ENV_CREATED" = "true" ]; then
     fi
   done
 fi
+
+echo "Checking for missing requirements..."
+echo "Note: Relying on ComfyUI-Manager to handle missing dependencies"
 
 # Start the ComfyUI server
 echo "Starting ComfyUI server."
