@@ -93,7 +93,7 @@ pip_install() {
   done
   
   for req in "${req_files[@]}"; do
-    output=$(pip install --no-input -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
+    output=$(pip install --no-build-isolation --no-input -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
   done
   
   for pkg in "${packages[@]}"; do
@@ -128,9 +128,9 @@ while [[ $# -gt 0 ]]; do
       ;;
     --fresh)
       PIP_FLAGS="--no-cache-dir"
-      if [ -d "$PIPENV_NAME" ]; then
+      if [ -d "$COMFYUI_DIR/$PIPENV_NAME" ]; then
         echo "Deleting existing environment '$PIPENV_NAME' for fresh install."
-        rm -rf "$PIPENV_NAME"
+        rm -rf "$COMFYUI_DIR/$PIPENV_NAME"
       fi
       shift
       ;;
@@ -251,4 +251,5 @@ echo "Note: Relying on ComfyUI-Manager to handle missing dependencies"
 
 # Start the ComfyUI server
 echo "Starting ComfyUI server."
+export PIP_YES=true
 python main.py --listen
