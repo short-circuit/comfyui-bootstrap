@@ -93,7 +93,7 @@ pip_install() {
   done
   
   for req in "${req_files[@]}"; do
-    output=$(pip install -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
+    output=$(pip install -y -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
   done
   
   for pkg in "${packages[@]}"; do
@@ -106,7 +106,7 @@ pip_install() {
   done
   
   if [ ${#to_install[@]} -gt 0 ]; then
-    output=$(pip install "${to_install[@]}" 2>&1) || echo "Error installing packages: ${to_install[*]}\n$output"
+    output=$(pip install -y "${to_install[@]}" 2>&1) || echo "Error installing packages: ${to_install[*]}\n$output"
   fi
 }
 
@@ -234,6 +234,10 @@ echo "Installing custom login node requirements..."
 pip_install $PIP_FLAGS -r $CUSTOM_LOGIN_NODE_DIR/requirements.txt
 
 if [ "$ENV_CREATED" = "true" ] || [ "$FIX_DEPS" = "true" ]; then
+  if ! python -c "import torch" 2>/dev/null; then
+    echo "torch not found, installing before custom node requirements..."
+    pip_install $PIP_FLAGS sympy torch torchvision torchaudio
+  fi
   for folder in "$COMFYUI_DIR"/custom_nodes/*/; do
     if [ -f "$folder/requirements.txt" ]; then
       echo "Installing requirements for custom node: $(basename $folder)"
