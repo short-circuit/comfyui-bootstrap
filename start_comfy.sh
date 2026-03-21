@@ -93,7 +93,7 @@ pip_install() {
   done
   
   for req in "${req_files[@]}"; do
-    output=$(pip install -y -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
+    output=$(pip install --no-input -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
   done
   
   for pkg in "${packages[@]}"; do
@@ -106,7 +106,7 @@ pip_install() {
   done
   
   if [ ${#to_install[@]} -gt 0 ]; then
-    output=$(pip install -y "${to_install[@]}" 2>&1) || echo "Error installing packages: ${to_install[*]}\n$output"
+    output=$(pip install --no-input "${to_install[@]}" 2>&1) || echo "Error installing packages: ${to_install[*]}\n$output"
   fi
 }
 
