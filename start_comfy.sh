@@ -221,7 +221,7 @@ pip_install $PIP_FLAGS sageattention>=2.1.1
 pip_install $PIP_FLAGS opencv-python accelerate diffusers soundfile piexif
 pip_install $PIP_FLAGS numba beautifulsoup4 yt-dlp boto3 deepdiff
 pip_install $PIP_FLAGS pyhocon ollama gguf imageio-ffmpeg fal-client
-pip_install $PIP_FLAGS pyyaml
+pip_install $PIP_FLAGS pyyaml cython
 
 # Setup custom login node
 CUSTOM_LOGIN_NODE_DIR="$COMFYUI_DIR/custom_nodes/comfyui-login"
