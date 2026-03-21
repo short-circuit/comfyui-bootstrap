@@ -162,7 +162,7 @@ echo "Activating environment '$PIPENV_NAME'."
 source "$COMFYUI_DIR/$PIPENV_NAME/bin/activate"
 
 python -m ensurepip --default-pip --upgrade
-python -m pip install pip
+python -m pip install --upgrade pip
 # python -m pip pip-missing-reqs
 
 # Check if ComfyUI repo exists (has .git directory)
