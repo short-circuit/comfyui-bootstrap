@@ -93,12 +93,12 @@ pip_install() {
   done
   
   for req in "${req_files[@]}"; do
-    output=$(pip install --no-build-isolation --no-input -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
+    output=$(python -m pip install --no-build-isolation --no-input -r "$req" 2>&1) || echo "Error installing from $req:\n$output"
   done
   
   for pkg in "${packages[@]}"; do
     local name="${pkg%%[><=]*}"
-    if pip show "$name" >/dev/null 2>&1; then
+    if python -m pip show "$name" >/dev/null 2>&1; then
       echo "  $name already installed, skipping"
     else
       to_install+=("$pkg")
@@ -106,7 +106,7 @@ pip_install() {
   done
   
   if [ ${#to_install[@]} -gt 0 ]; then
-    output=$(pip install --no-input "${to_install[@]}" 2>&1) || echo "Error installing packages: ${to_install[*]}\n$output"
+    output=$(python -m pip install --no-input "${to_install[@]}" 2>&1) || echo "Error installing packages: ${to_install[*]}\n$output"
   fi
 }
 
@@ -176,9 +176,13 @@ if [ -d "$COMFYUI_DIR/.git" ]; then
     echo "Options:"
     echo "  [u] Update - pull and merge (may cause conflicts)"
     echo "  [r] Remove - discard all local changes"
-    echo "  [s] Stash - stash local changes"
+    echo "  [s] Stash - stash local changes (default after 10s)"
     echo "  [k] Skip  - continue without pulling"
-    read -p "Choose an option [u/r/s/k]: " choice
+    if ! read -t 10 -p "Choose an option [u/r/s/k]: " choice; then
+      echo ""
+      echo "Timeout — auto-selecting stash"
+      choice="s"
+    fi
     
     case $choice in
       u|U) git checkout master && git pull ;;
@@ -222,6 +226,7 @@ pip_install $PIP_FLAGS opencv-python accelerate diffusers soundfile piexif
 pip_install $PIP_FLAGS numba beautifulsoup4 yt-dlp boto3 deepdiff
 pip_install $PIP_FLAGS pyhocon ollama gguf imageio-ffmpeg fal-client
 pip_install $PIP_FLAGS pyyaml cython
+pip_install $PIP_FLAGS mediapipe
 
 # Setup custom login node
 CUSTOM_LOGIN_NODE_DIR="$COMFYUI_DIR/custom_nodes/comfyui-login"
@@ -245,6 +250,12 @@ if [ "$ENV_CREATED" = "true" ] || [ "$FIX_DEPS" = "true" ]; then
     fi
   done
 fi
+
+# Pin numpy to 2.4.x to satisfy both opencv (needs >=2) and numba (needs <=2.4)
+python -m pip install "numpy>=2.0,<2.5" --force-reinstall 2>/dev/null || true
+
+# Install OmniSVG build deps and IPython
+pip_install $PIP_FLAGS meson-python pycairo CairoSVG IPython 2>/dev/null || true
 
 echo "Checking for missing requirements..."
 echo "Note: Relying on ComfyUI-Manager to handle missing dependencies"
